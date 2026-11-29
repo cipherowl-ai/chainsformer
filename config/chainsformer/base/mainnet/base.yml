@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_BASE
   network: NETWORK_BASE_MAINNET
+  irreversible_distance: 100
 config_name: base-mainnet
 sla:
   tier: 1

@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_TRON
   network: NETWORK_TRON_MAINNET
+  irreversible_distance: 10
 config_name: tron-mainnet
 sla:
   tier: 1

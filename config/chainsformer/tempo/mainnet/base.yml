@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_TEMPO
   network: NETWORK_TEMPO_MAINNET
+  irreversible_distance: 10
 config_name: tempo-mainnet
 sla:
   tier: 1

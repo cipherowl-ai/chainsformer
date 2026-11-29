@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_DOGECOIN
   network: NETWORK_DOGECOIN_MAINNET
+  irreversible_distance: 2
 config_name: dogecoin-mainnet
 sla:
   tier: 1

@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_ARC
   network: NETWORK_ARC_MAINNET
+  irreversible_distance: 10
 config_name: arc-mainnet
 sla:
   tier: 1

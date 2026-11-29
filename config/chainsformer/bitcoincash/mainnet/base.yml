@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_BITCOINCASH
   network: NETWORK_BITCOINCASH_MAINNET
+  irreversible_distance: 2
 config_name: bitcoincash-mainnet
 sla:
   tier: 1
