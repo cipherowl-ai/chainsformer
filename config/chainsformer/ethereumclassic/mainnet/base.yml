@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_ETHEREUMCLASSIC
   network: NETWORK_ETHEREUMCLASSIC_MAINNET
+  irreversible_distance: 10
 config_name: ethereumclassic-mainnet
 sla:
   tier: 1

@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_MEGAETH
   network: NETWORK_MEGAETH_MAINNET
+  irreversible_distance: 10
 config_name: megaeth-mainnet
 sla:
   tier: 1

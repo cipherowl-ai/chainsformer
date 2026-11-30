@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_DASH
   network: NETWORK_DASH_MAINNET
+  irreversible_distance: 2
 config_name: dash-mainnet
 sla:
   tier: 1

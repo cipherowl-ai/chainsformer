@@ -1,6 +1,7 @@
 chain:
   blockchain: BLOCKCHAIN_ROBINHOOD
   network: NETWORK_ROBINHOOD_MAINNET
+  irreversible_distance: 10
 config_name: robinhood-mainnet
 sla:
   tier: 1
