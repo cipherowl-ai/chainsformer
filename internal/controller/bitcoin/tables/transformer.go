@@ -44,7 +44,9 @@ func (t transactionsTable) transformTransactionsWithAppender(newAppender func() 
 				transformInputs(la, transaction.Inputs)
 			}).
 			AppendList(func(la *xarrow.ListAppender) {
-				transformOutputs(la, transaction.Outputs)
+				// A Zcash coinbase or a Dash special transaction can have no outputs.
+				// Null would read as missing data.
+				transformOutputs(la.KeepEmpty(), transaction.Outputs)
 			}).
 			AppendUint64(transaction.InputCount).
 			AppendUint64(transaction.OutputCount).

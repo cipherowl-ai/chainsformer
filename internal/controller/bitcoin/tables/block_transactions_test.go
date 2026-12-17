@@ -82,6 +82,7 @@ func TestBlockTransactionsTable_OneHeaderAndEveryTransaction(t *testing.T) {
 			require.Equal(t, uint64(count), combinedField(blocks, "transaction_count").(*array.Uint64).Value(0))
 			require.Equal(t, uint64(812300), combinedField(blocks, "_partition_by").(*array.Uint64).Value(0))
 			require.Equal(t, uint64(812345), combinedField(blocks, "_repartition_by_range").(*array.Uint64).Value(0))
+			require.Equal(t, count == 0, combinedField(blocks, "transactions").(*array.List).IsNull(0))
 			blockTxIDs := combinedField(blocks, "transactions").(*array.List).ListValues().(*array.String)
 			require.Equal(t, count, blockTxIDs.Len())
 			for i := 0; i < count; i++ {
@@ -109,6 +110,42 @@ func TestBlockTransactionsTable_OneHeaderAndEveryTransaction(t *testing.T) {
 			}
 		})
 	}
+}
+
+// Since the NU8 upgrade no part of a Zcash coinbase has to be a transparent
+// output, so one that pays the shielded pool has none. That must not read as
+// missing data. Some Dash special transactions have neither inputs nor outputs.
+func TestBlockTransactionsTable_TransactionWithoutOutputs(t *testing.T) {
+	native := combinedNativeFixture(3)
+	coinbase, special := native.GetBitcoin().Transactions[0], native.GetBitcoin().Transactions[2]
+	coinbase.Outputs, coinbase.OutputCount, coinbase.OutputValue, coinbase.Fee = nil, 0, 0, 0
+	special.Outputs, special.OutputCount, special.OutputValue, special.Fee = nil, 0, 0, 0
+	special.Inputs, special.InputCount, special.InputValue = nil, 0, 0
+	parser := sdkmocks.NewMockParser(gomock.NewController(t))
+	raw := newRawBitcoinBlockWithBlob(16)
+	parser.EXPECT().ParseNativeBlock(gomock.Any(), raw).Return(native, nil)
+	allocator := memory.NewCheckedAllocator(memory.DefaultAllocator)
+	defer allocator.AssertSize(t, 0)
+	builder := array.NewRecordBuilder(allocator, newBlockTransactionsSchema())
+	defer builder.Release()
+	require.NoError(t, (blockTransactionsTable{}).TransformBlock(context.Background(), raw, parser, builder, 100))
+	record := builder.NewRecord()
+	defer record.Release()
+
+	transactions := record.Column(1).(*array.Struct)
+	outputs := combinedField(transactions, "outputs").(*array.List)
+	for i, count := range []int64{0, 1, 0} {
+		row := i + 1 // row 0 is the block
+		require.True(t, outputs.IsValid(row), "outputs of transaction %d are never null", i)
+		start, end := outputs.ValueOffsets(row)
+		require.Equal(t, count, end-start, "outputs of transaction %d", i)
+	}
+
+	// Every other list is still null when it has no elements.
+	inputs := combinedField(transactions, "inputs").(*array.List)
+	require.True(t, inputs.IsNull(3))
+	witnesses := combinedField(inputs.ListValues().(*array.Struct), "transaction_input_witnesses").(*array.List)
+	require.True(t, witnesses.IsNull(0))
 }
 
 func TestBlockTransactionsTable_RejectsInvalidInput(t *testing.T) {
