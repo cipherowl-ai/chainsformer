@@ -40,12 +40,13 @@ func (t transactionsTable) transformTransactionsWithAppender(newAppender func() 
 			AppendStruct(func(sa *xarrow.StructAppender) {
 				transformBlock(sa, header)
 			}).
+			// A Zcash coinbase, a Zcash transaction between the shielded pool and
+			// post-quantum outputs, or a Dash special transaction can lack inputs or
+			// outputs. Null would read as missing data.
 			AppendList(func(la *xarrow.ListAppender) {
-				transformInputs(la, transaction.Inputs)
+				transformInputs(la.KeepEmpty(), transaction.Inputs)
 			}).
 			AppendList(func(la *xarrow.ListAppender) {
-				// A Zcash coinbase or a Dash special transaction can have no outputs.
-				// Null would read as missing data.
 				transformOutputs(la.KeepEmpty(), transaction.Outputs)
 			}).
 			AppendUint64(transaction.InputCount).
