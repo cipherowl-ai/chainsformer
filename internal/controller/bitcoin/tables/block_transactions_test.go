@@ -113,9 +113,11 @@ func TestBlockTransactionsTable_OneHeaderAndEveryTransaction(t *testing.T) {
 }
 
 // Since the NU8 upgrade no part of a Zcash coinbase has to be a transparent
-// output, so one that pays the shielded pool has none. That must not read as
-// missing data. Some Dash special transactions have neither inputs nor outputs.
-func TestBlockTransactionsTable_TransactionWithoutOutputs(t *testing.T) {
+// output, so one that pays the shielded pool has none, and a transaction
+// between the shielded pool and post-quantum outputs can have no inputs. That
+// must not read as missing data. Some Dash special transactions have neither
+// inputs nor outputs.
+func TestBlockTransactionsTable_TransactionWithoutInputsOrOutputs(t *testing.T) {
 	native := combinedNativeFixture(3)
 	coinbase, special := native.GetBitcoin().Transactions[0], native.GetBitcoin().Transactions[2]
 	coinbase.Outputs, coinbase.OutputCount, coinbase.OutputValue, coinbase.Fee = nil, 0, 0, 0
@@ -133,17 +135,18 @@ func TestBlockTransactionsTable_TransactionWithoutOutputs(t *testing.T) {
 	defer record.Release()
 
 	transactions := record.Column(1).(*array.Struct)
+	inputs := combinedField(transactions, "inputs").(*array.List)
 	outputs := combinedField(transactions, "outputs").(*array.List)
-	for i, count := range []int64{0, 1, 0} {
+	for i, counts := range [][2]int64{{1, 0}, {1, 1}, {0, 0}} {
 		row := i + 1 // row 0 is the block
-		require.True(t, outputs.IsValid(row), "outputs of transaction %d are never null", i)
-		start, end := outputs.ValueOffsets(row)
-		require.Equal(t, count, end-start, "outputs of transaction %d", i)
+		for j, list := range []*array.List{inputs, outputs} {
+			require.True(t, list.IsValid(row), "list %d of transaction %d is never null", j, i)
+			start, end := list.ValueOffsets(row)
+			require.Equal(t, counts[j], end-start, "list %d of transaction %d", j, i)
+		}
 	}
 
 	// Every other list is still null when it has no elements.
-	inputs := combinedField(transactions, "inputs").(*array.List)
-	require.True(t, inputs.IsNull(3))
 	witnesses := combinedField(inputs.ListValues().(*array.Struct), "transaction_input_witnesses").(*array.List)
 	require.True(t, witnesses.IsNull(0))
 }
